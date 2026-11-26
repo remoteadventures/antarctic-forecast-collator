@@ -6,7 +6,7 @@ Run on a schedule (see .github/workflows/harvest.yml). Each step is idempotent:
 - AMPS: copy app/data/amps.json into archive/amps/YYYY/MM/<run>.json.gz when it is a new run
 Usage: python harvest.py [obs] [openmeteo] [amps]   (default: all)
 """
-import datetime as dt, gzip, json, pathlib, sys, urllib.request
+import datetime as dt, gzip, json, os, pathlib, sys, urllib.request
 
 HERE = pathlib.Path(__file__).parent
 ARCHIVE = HERE / "archive"
@@ -31,6 +31,11 @@ OM_HOURLY += ["surface_pressure", "dew_point_2m"] + [f"{k}_{l}hPa" for l in PROF
                                                       for k in ("temperature", "dew_point", "geopotential_height")]
 OM_MODELS["ecmwf_ifs025"] = "ecmwf_ifs025"  # IFS 9 km has no pressure levels; the 0.25° run supplies its soundings
 OM_HOURS = 48  # forecast horizon kept per run (~1 MB/day with soundings; move old months out of git if it grows)
+
+
+def warn(msg):
+    """Print a warning; in GitHub Actions it also shows on the run's summary page."""
+    print(f"::warning::{msg}" if os.environ.get("GITHUB_ACTIONS") else f"WARNING: {msg}")
 
 
 def get_json(url):
@@ -98,7 +103,11 @@ def harvest_openmeteo():
         url = (f"https://single-runs-api.open-meteo.com/v1/forecast?latitude={lats}&longitude={lons}"
                f"&hourly={','.join(OM_HOURLY)}&models={model}&run={run:%Y-%m-%dT%H:00}"
                f"&forecast_hours={OM_HOURS + 1}&wind_speed_unit=kn&timezone=GMT")
-        data = get_json(url)
+        try:
+            data = get_json(url)
+        except Exception as e:  # e.g. rate-limited (CI runners share IPs) or the run isn't served yet
+            warn(f"openmeteo {model} {run:%Y-%m-%d %HZ}: not archived this cycle ({e}); will retry next run")
+            continue
         data = data if isinstance(data, list) else [data]
         out = {"model": model, "run": run.isoformat(), "fetched": dt.datetime.now(dt.timezone.utc).isoformat(),
                "locations": {l["id"]: {"grid_lat": d["latitude"], "grid_lon": d["longitude"], "hourly": d["hourly"]}
@@ -129,6 +138,7 @@ if __name__ == "__main__":
         try:
             {"obs": harvest_obs, "openmeteo": harvest_openmeteo, "amps": harvest_amps}[step]()
         except Exception as e:  # keep going so one source being down doesn't lose the others
-            print(f"{step}: FAILED {e}")
+            warn(f"{step}: FAILED {e}")
             failed.append(step)
-    sys.exit(1 if failed else 0)
+    # Don't fail the job: whatever did download still gets committed, and anything missed is retried next run
+    sys.exit(0)
