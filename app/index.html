@@ -324,7 +324,7 @@ thead tr.lrow th.nowcol { border-radius: 0 0 6px 6px; }
           <span class="risk r2"><i>▲</i>Likely</span>
           <span class="risk r3"><i>■</i>Heavy</span>
         </div>
-        <div class="note">Derived from 10 m wind and temperature using the Li &amp; Pomeroy (1997) dry-snow transport threshold U<sub>t</sub> = 9.43 + 0.18T + 0.0033T² m/s. Possible: wind within 2 m/s of threshold, or gusts above it. Likely: wind above threshold. Heavy: wind ≥ threshold + 5 m/s. Untuned for Ross Island — the verification work will calibrate it.</div>
+        <div class="note">Derived from 10 m wind and temperature using the Li &amp; Pomeroy (1997) dry-snow transport threshold U<sub>t</sub> = 9.43 + 0.18T + 0.0033T² m/s. Possible: wind within 0.5 m/s (about 1 kt) of the threshold, or gusts 1 m/s above it. Likely: wind above the threshold. Heavy: wind ≥ threshold + 5 m/s. Checked against METARs at Phoenix and Williams Field (Oct–Nov 2026): blowing snow is actually reported about half the time from 20–24 kt observed wind, above the threshold, but the models' winds run low by a similar amount, so "likely" as applied to model winds lines up with what was observed. ECMWF AIFS forecasts too little wind to show blowing snow at all.</div>
       </div>
     </section>
 
@@ -620,6 +620,7 @@ const ago = t => {
 };
 
 // ---------- blowing snow ----------
+const BLSN_POSSIBLE_BAND_MS = 0.5;
 function blsnRisk(windKt, gustKt, tC) {
   if (windKt == null || tC == null) return null;
   if (tC > 0) return 0;
@@ -627,7 +628,9 @@ function blsnRisk(windKt, gustKt, tC) {
   const u = windKt / 1.94384, g = gustKt == null ? null : gustKt / 1.94384;
   if (u >= ut + 5) return 3;
   if (u >= ut) return 2;
-  if (u >= ut - 2 || (g != null && g >= ut)) return 1;
+  // "Possible" band narrowed from 2 to 0.5 m/s (gusts 1 m/s over): verification against METARs
+  // (Oct-Nov 2026, Phoenix/Williams Field) showed the wider band was mostly false alarms
+  if (u >= ut - BLSN_POSSIBLE_BAND_MS || (g != null && g >= ut + 1)) return 1;
   return 0;
 }
 // Ops category thresholds (edit here)

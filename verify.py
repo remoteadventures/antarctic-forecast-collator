@@ -156,14 +156,15 @@ def load_forecasts(elev):
 
 # ---------------------------------------------------------------- derived categories
 def blsn_risk(wind_kt, gust_kt, t):
-    """The page's blowing-snow rule (Li & Pomeroy 1997 threshold); returns 0-3."""
+    """The page's blowing-snow rule (Li & Pomeroy 1997 threshold); returns 0-3. Keep in step with app/index.html."""
     if wind_kt is None or t is None:
         return None
     if t > 0:
         return 0
     ut = 9.43 + 0.18 * t + 0.0033 * t * t
     u, g = wind_kt / 1.94384, None if gust_kt is None else gust_kt / 1.94384
-    return 3 if u >= ut + 5 else 2 if u >= ut else 1 if (u >= ut - 2 or (g is not None and g >= ut)) else 0
+    # "possible" within 0.5 m/s of the threshold, or gusts 1 m/s over it (narrowed from 2 m/s after verification)
+    return 3 if u >= ut + 5 else 2 if u >= ut else 1 if (u >= ut - 0.5 or (g is not None and g >= ut + 1)) else 0
 
 
 def category(vis_m, precip, cloud_ft, wind, gust, temp):
