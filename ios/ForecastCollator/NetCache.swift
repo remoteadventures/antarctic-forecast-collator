@@ -14,7 +14,9 @@ actor NetCache {
     private let dir: URL
 
     init() {
+        // Under the app's own name: on the Mac (not sandboxed) Caches is the user's shared ~/Library/Caches
         dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "ForecastCollator", isDirectory: true)
             .appendingPathComponent("afc-net", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }

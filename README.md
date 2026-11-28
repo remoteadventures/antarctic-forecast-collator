@@ -74,3 +74,11 @@ Scores every archived forecast against the METAR at the same hour and site: Phoe
 - **Calibration:** how often BLSN is observed at each wind speed.
 
 Run `python verify.py`; it writes `verification/results.json` and the tables the published verification report reads.
+
+### Mac app
+
+The same project builds a native Mac app (Mac Catalyst, "Optimize for Mac"). Build it with the "My Mac" destination in Xcode, or:
+
+    xcodebuild -project ios/ForecastCollator.xcodeproj -scheme ForecastCollator -destination 'platform=macOS,variant=Mac Catalyst' -configuration Release -allowProvisioningUpdates build
+
+Then copy `ForecastCollator.app` to /Applications as "Forecast Collator.app". Refresh with View → Refresh (⌘R); pull-to-refresh isn't available on the Mac.

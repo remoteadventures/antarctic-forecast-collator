@@ -28,11 +28,15 @@ struct WebContainer: UIViewRepresentable {
         web.isInspectable = true // Safari > Develop menu
         #endif
 
+        #if !targetEnvironment(macCatalyst) // not supported on the Mac, which refreshes with View > Refresh / ⌘R
         let refresh = UIRefreshControl()
         refresh.addTarget(context.coordinator, action: #selector(Coordinator.pullToRefresh(_:)), for: .valueChanged)
         web.scrollView.refreshControl = refresh
+        #endif
 
         context.coordinator.web = web
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.refreshCommand),
+                                               name: .afcRefresh, object: nil)
         web.load(URLRequest(url: URL(string: "\(AppSchemeHandler.scheme)://app/index.html")!))
         return web
     }
@@ -41,6 +45,11 @@ struct WebContainer: UIViewRepresentable {
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         weak var web: WKWebView?
+
+        /// View > Refresh / ⌘R
+        @objc func refreshCommand() {
+            web?.evaluateJavaScript("window.afcRefresh ? window.afcRefresh() : location.reload()")
+        }
 
         @objc func pullToRefresh(_ control: UIRefreshControl) {
             web?.evaluateJavaScript("window.afcRefresh ? window.afcRefresh() : location.reload()")
