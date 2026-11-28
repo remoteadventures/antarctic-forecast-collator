@@ -63,3 +63,14 @@ A SwiftUI app hosting the same `app/` page, so web and app share one codebase.
 - Pull down to refresh. The app also refreshes when you return to it after 10 minutes.
 
 Installing on your own iPhone/iPad with a free Apple ID: in Xcode, open the project, select the ForecastCollator target → Signing & Capabilities → Team: your Apple ID (Xcode → Settings → Accounts to add it). Plug in the device, select it, and press Run. On the device, trust the developer under Settings → General → VPN & Device Management. Free-account installs expire after 7 days; run from Xcode again to renew.
+
+## Verification (`verify.py`)
+
+Scores every archived forecast against the METAR at the same hour and site: Phoenix (NZFX), Williams Field (NZWD), McMurdo (model site MCM vs NZCM) and the South Pole (NZSP).
+
+- **Continuous elements:** bias, mean absolute error and RMSE for wind, direction, temperature and peak wind, by lead time.
+- **Yes/no events:** hits, misses, false alarms and Heidke skill for wind ≥ 20 kt, visibility < 5 km, precipitation, ceilings < 3000/1000 ft and blowing snow.
+- **Flight category:** green/yellow/red matches.
+- **Calibration:** how often BLSN is observed at each wind speed.
+
+Run `python verify.py`; it writes `verification/results.json` and the tables the published verification report reads.
